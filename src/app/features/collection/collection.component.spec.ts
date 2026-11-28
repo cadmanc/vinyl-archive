@@ -103,6 +103,23 @@ describe('sortCollection', () => {
     ]);
     expect(groups[0].releases.map((item) => item.id)).toEqual([1, 2]);
   });
+
+  it('folds "And The …" band credits under the solo artist when both are owned', () => {
+    const groups = groupCollection([
+      release(1, 'Tom Petty', 'Full Moon Fever', 2017, 1989),
+      release(2, 'Tom Petty And The Heartbreakers', 'Damn The Torpedoes', 2017, 1979),
+      release(3, 'Tom Petty And The Heartbreakers', 'Southern Accents', 2011, 1985),
+      release(4, 'Siouxsie And The Banshees', 'Juju', 2018, 1981),
+    ]);
+
+    expect(groups.map((group) => group.heading)).toEqual([
+      'Siouxsie And The Banshees',
+      'Tom Petty',
+    ]);
+    expect(
+      groups.find((group) => group.heading === 'Tom Petty')?.releases.map((r) => r.id),
+    ).toEqual([2, 3, 1]);
+  });
 });
 
 describe('CollectionComponent original year display', () => {

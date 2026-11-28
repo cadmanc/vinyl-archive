@@ -63,12 +63,31 @@ function stripDiscogsNumber(artist: string): string {
 /**
  * A joint credit such as "Janis Joplin, Big Brother & The Holding Company" is listed under
  * its first artist when that artist also has solo records in the collection.
+ *
+ * A band credit like "Tom Petty And The Heartbreakers" folds under the lead name when that
+ * person also has solo records here (Discogs keeps them as separate artists).
  */
 function groupHeading(release: Release, soloArtists: Set<string>): string {
   const [first, ...others] = release.basicInfo.artists;
-  return others.length > 0 && soloArtists.has(first)
-    ? stripDiscogsNumber(first)
-    : displayArtist(release);
+  if (others.length > 0 && soloArtists.has(first)) return stripDiscogsNumber(first);
+  if (others.length === 0) {
+    const folded = foldBandUnderSolo(first, soloArtists);
+    if (folded) return folded;
+  }
+  return displayArtist(release);
+}
+
+/** "Name And/& The …" → "Name" when that solo artist is also in the collection. */
+function foldBandUnderSolo(artist: string, soloArtists: Set<string>): string | null {
+  const name = stripDiscogsNumber(artist);
+  const match = name.match(/^(.+?)\s+(?:And|&)\s+The\s+.+$/i);
+  if (!match) return null;
+  const lead = match[1];
+  for (const solo of soloArtists) {
+    const soloName = stripDiscogsNumber(solo);
+    if (soloName.localeCompare(lead, undefined, { sensitivity: 'base' }) === 0) return soloName;
+  }
+  return null;
 }
 
 export function groupCollection(releases: Release[]): CollectionGroup[] {
