@@ -2,6 +2,17 @@
   <button class="search-button" type="button" (click)="search.emit()" aria-label="Search">
     <span class="search-icon">&#x1F50D;</span>
   </button>
+  @if (showAddArtist()) {
+    <button
+      class="add-artist-button"
+      type="button"
+      (click)="addArtist.emit()"
+      aria-label="Add artist to plan"
+      title="Add an artist from Discogs"
+    >
+      <span class="add-artist-icon" aria-hidden="true">+</span>
+    </button>
+  }
   @if (showHistory()) {
     <button class="history-button" type="button" (click)="history.emit()" aria-label="History">
       <span class="history-icon">&#x1F553;</span>

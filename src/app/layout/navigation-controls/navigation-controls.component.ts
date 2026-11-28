@@ -15,8 +15,10 @@ export class NavigationControlsComponent {
   showStats = input(true);
   showAchievements = input(true);
   showCollection = input(true);
+  showAddArtist = input(false);
 
   search = output<void>();
+  addArtist = output<void>();
   history = output<void>();
   stats = output<void>();
   achievements = output<void>();

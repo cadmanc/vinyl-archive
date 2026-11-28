@@ -6,6 +6,11 @@ export interface CollectionGroup {
   key: string;
   heading: string;
   releases: Release[];
+  /** Discogs credit keys for missing-albums lookup when this group has no owned releases. */
+  creditKeys?: string[];
+  /** Artist added to plan collecting before any owned record. */
+  planned?: boolean;
+  plannedArtistId?: number;
 }
 
 export function displayArtist(release: Release): string {

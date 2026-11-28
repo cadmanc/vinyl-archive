@@ -24,6 +24,7 @@ import {
   sortedIds,
   updateOwnerFile,
   type HiddenAlbumsFile,
+  type PlannedArtistsFile,
   type WantlistFile,
 } from '../api/_owner-data.js';
 import { buildCatalog, needsLookup, type CatalogFile } from './catalog-refresh.js';
@@ -141,6 +142,42 @@ export function collectionArtists(credits: ArtistCredit[][]): Map<string, Artist
     if (!artists.has(key)) artists.set(key, credit);
   }
   return artists;
+}
+
+/**
+ * Artists the owner is planning to collect, saved on owner-data. Dropped once they own
+ * something by that artist so the collection list is the source of truth.
+ */
+export async function mergePlannedArtists(
+  artists: Map<string, ArtistCredit[]>,
+  githubToken: string | undefined,
+): Promise<void> {
+  if (!githubToken) return;
+  const planned = await readOwnerFile<PlannedArtistsFile>('planned-artists.json', githubToken);
+  if (!planned?.artists?.length) return;
+  const ownedIds = new Set(
+    [...artists.values()].flatMap((credit) => credit.map((artist) => artist.id)),
+  );
+  for (const artist of planned.artists) {
+    if (ownedIds.has(artist.id) || artist.id === VARIOUS_ARTISTS_ID) continue;
+    const credit = [{ id: artist.id, name: artist.name }];
+    const key = catalogKey(credit);
+    if (!artists.has(key)) artists.set(key, credit);
+  }
+  // Clear planned entries that are now covered by the collection.
+  const stillPlanned = planned.artists.filter((artist) => !ownedIds.has(artist.id));
+  if (stillPlanned.length !== planned.artists.length) {
+    try {
+      await updateOwnerFile<PlannedArtistsFile>(
+        'planned-artists.json',
+        githubToken,
+        () => ({ artists: stillPlanned }),
+        'Drop planned artists now in the collection',
+      );
+    } catch (error) {
+      console.warn('Planned artists file was not pruned this run:', error);
+    }
+  }
 }
 
 export function isDue(document: ArtistDocument | undefined, now = Date.now()): boolean {
@@ -595,6 +632,7 @@ async function main(): Promise<void> {
   await syncWantlist(refresher, username);
 
   const artists = collectionArtists(credits);
+  await mergePlannedArtists(artists, process.env['GITHUB_TOKEN']?.trim());
   const documents = await readDocuments(dataDir, artists);
   const progressBefore = totalProgress(documents);
   // A redo starts an artist from zero, so its totals alone can't show the work done.

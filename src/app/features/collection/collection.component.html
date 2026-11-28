@@ -5,9 +5,64 @@
     [showStats]="false"
     [showAchievements]="false"
     [showCollection]="false"
+    [showAddArtist]="plannedArtists.canEdit()"
     (search)="toggleSearch()"
+    (addArtist)="togglePlanArtist()"
     (menu)="toggleMenu()"
   ></app-navigation-controls>
+
+  @if (planArtistOpen()) {
+    <div class="plan-artist-panel" role="dialog" aria-label="Add artist to plan">
+      <div class="plan-artist-header">
+        <p class="plan-artist-title">Add artist to plan</p>
+        <button
+          type="button"
+          class="plan-artist-close"
+          (click)="togglePlanArtist()"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <p class="plan-artist-hint">
+        Search Discogs for an artist you don’t own yet. Their missing albums show up after the next
+        refresh, and you can mark pressings as Wanted.
+      </p>
+      <input
+        class="plan-artist-input"
+        type="search"
+        [value]="planArtistQuery()"
+        (input)="onPlanArtistQuery($any($event.target).value)"
+        placeholder="Artist name"
+        autocomplete="off"
+        autofocus
+      />
+      @if (plannedArtists.searching()) {
+        <p class="plan-artist-status">Searching…</p>
+      } @else if (
+        planArtistQuery().trim().length >= 2 && plannedArtists.searchResults().length === 0
+      ) {
+        <p class="plan-artist-status">No artists found.</p>
+      }
+      <ul class="plan-artist-results">
+        @for (result of plannedArtists.searchResults(); track result.id) {
+          <li>
+            <button
+              type="button"
+              class="plan-artist-result"
+              [disabled]="plannedArtists.pending() || plannedArtists.isPlanned(result.id)"
+              (click)="addPlannedArtist(result.id)"
+            >
+              <span>{{ result.name }}</span>
+              <span class="plan-artist-action">
+                {{ plannedArtists.isPlanned(result.id) ? 'Added' : 'Add' }}
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 
   <app-menu-drawer [isOpen]="menuOpen()" (close)="closeMenu()"></app-menu-drawer>
 
@@ -113,6 +168,17 @@
                         <span aria-hidden="true">{{
                           isArtistExpanded(group.key) ? '&#x25B2;' : '&#x25BC;'
                         }}</span>
+                      </button>
+                    }
+                    @if (group.planned && plannedArtists.canEdit()) {
+                      <button
+                        type="button"
+                        class="remove-planned-artist"
+                        title="Remove this artist from your plan"
+                        [disabled]="plannedArtists.pending()"
+                        (click)="removePlannedArtist(group)"
+                      >
+                        Remove
                       </button>
                     }
                   </div>

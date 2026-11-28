@@ -11,6 +11,7 @@
 }
 
 .search-button,
+.add-artist-button,
 .history-button,
 .stats-button,
 .achievements-button,
@@ -28,6 +29,12 @@
 .stats-icon,
 .achievements-icon {
   font-size: 1.125rem;
+}
+
+.add-artist-icon {
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .collection-label {

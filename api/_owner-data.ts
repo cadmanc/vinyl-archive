@@ -53,6 +53,31 @@ export interface HiddenAlbumsFile {
   revealedMasterIds?: number[];
 }
 
+export interface PlannedArtist {
+  id: number;
+  name: string;
+}
+
+export interface PlannedArtistsFile {
+  artists: PlannedArtist[];
+}
+
+export function withPlannedArtist(
+  current: PlannedArtistsFile | null | undefined,
+  artist: PlannedArtist,
+): PlannedArtistsFile {
+  const artists = [...(current?.artists ?? []).filter((entry) => entry.id !== artist.id), artist];
+  artists.sort((left, right) => left.name.localeCompare(right.name) || left.id - right.id);
+  return { artists };
+}
+
+export function withoutPlannedArtist(
+  current: PlannedArtistsFile | null | undefined,
+  artistId: number,
+): PlannedArtistsFile {
+  return { artists: (current?.artists ?? []).filter((entry) => entry.id !== artistId) };
+}
+
 export function applyHiddenChange(
   current: HiddenAlbumsFile | null | undefined,
   masterId: number,

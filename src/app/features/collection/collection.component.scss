@@ -1,4 +1,5 @@
 @use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
 
 .collection-page {
   min-height: 100vh;
@@ -152,6 +153,109 @@ h1 {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+.plan-artist-panel {
+  position: fixed;
+  z-index: 20;
+  top: 4rem;
+  right: 1rem;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: min(28rem, calc(100vh - 5rem));
+  padding: 1rem;
+  overflow: auto;
+  color: $text-primary;
+  background: $color-background;
+  border: 1px solid $color-primary;
+}
+
+.plan-artist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.plan-artist-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.plan-artist-close {
+  padding: 0;
+  color: $text-muted;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.plan-artist-hint {
+  margin: 0 0 0.75rem;
+  color: $text-muted;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.plan-artist-input {
+  @include form-input(0.55rem 0.7rem, 0.9rem);
+  border-radius: 0;
+}
+
+.plan-artist-status {
+  margin: 0.6rem 0 0;
+  color: $text-muted;
+  font-size: 0.75rem;
+}
+
+.plan-artist-results {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-artist-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.45rem 0;
+  color: $text-primary;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid $overlay-card-border;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+}
+
+.plan-artist-action {
+  flex: 0 0 auto;
+  color: $color-primary;
+  font-size: 0.75rem;
+}
+
+.remove-planned-artist {
+  padding: 0;
+  color: $text-muted;
+  font: inherit;
+  font-size: 0.7rem;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    color: $text-accent;
+  }
 }
 
 .copy-count {

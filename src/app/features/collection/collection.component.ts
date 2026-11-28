@@ -17,6 +17,7 @@ import {
 } from './missing-albums.service';
 import { WantlistService } from './wantlist.service';
 import { HiddenAlbumsService } from './hidden-albums.service';
+import { PlannedArtistsService } from './planned-artists.service';
 import { CollectionValueService } from './collection-value.service';
 import { MenuDrawerComponent } from '../../layout/menu-drawer/menu-drawer.component';
 import { SearchSheetComponent } from '../player/search-sheet/search-sheet.component';
@@ -62,7 +63,12 @@ type LoadState<T> =
 
 /** Every artist credit in a group; a group can hold an artist's solo and joint credits. */
 function albumsKeys(group: CollectionGroup): string[] {
-  return [...new Set(group.releases.map((release) => artistCreditKey(release.basicInfo.artists)))];
+  if (group.releases.length > 0) {
+    return [
+      ...new Set(group.releases.map((release) => artistCreditKey(release.basicInfo.artists))),
+    ];
+  }
+  return group.creditKeys ?? [];
 }
 
 function toggled<T>(set: Set<T>, value: T): Set<T> {
@@ -119,11 +125,16 @@ export class CollectionComponent implements OnInit, OnDestroy {
     this.filterService.filters();
     return this.releases().filter((release) => this.filterService.matchesFilters(release));
   });
-  groups = computed(() => groupCollection(this.filteredReleases()));
+  groups = computed(() => {
+    this.plannedArtists.artists();
+    if (this.hasActiveFilters()) return groupCollection(this.filteredReleases());
+    return this.withPlannedArtists(groupCollection(this.filteredReleases()));
+  });
   /** Totals across the whole collection, shown once the missing albums summary has loaded. */
   overview = computed(() => {
     if (this.summaryStatus() !== 'ready') return null;
-    const artists = groupCollection(this.releases()).filter((group) =>
+    this.plannedArtists.artists();
+    const artists = this.withPlannedArtists(groupCollection(this.releases())).filter((group) =>
       this.supportsMissingAlbums(group),
     );
     const missing = artists.reduce((total, group) => total + this.missingAlbums(group).length, 0);
@@ -173,6 +184,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
     readonly wantlist: WantlistService,
     readonly hiddenAlbums: HiddenAlbumsService,
     readonly collectionValue: CollectionValueService,
+    readonly plannedArtists: PlannedArtistsService,
   ) {
     this.masterReleaseService.releaseDetailUpdated?.pipe(takeUntil(this.destroy$)).subscribe(() => {
       void this.refreshReleases();
@@ -186,6 +198,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.clockTimer);
+    if (this.planSearchTimer) clearTimeout(this.planSearchTimer);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -198,6 +211,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
     }
     void this.loadMissingAlbumsSummary();
     void this.wantlist.load();
+    void this.plannedArtists.load();
     void this.collectionValue.load();
     try {
       const releases = await this.db.getAllReleases();
@@ -253,6 +267,63 @@ export class CollectionComponent implements OnInit, OnDestroy {
 
   clearFilters(): void {
     this.filterService.resetFilters();
+  }
+
+  planArtistOpen = signal(false);
+  planArtistQuery = signal('');
+  private planSearchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private withPlannedArtists(groups: CollectionGroup[]): CollectionGroup[] {
+    const keys = new Set(groups.map((group) => group.key));
+    const planned: CollectionGroup[] = [];
+    for (const artist of this.plannedArtists.artists()) {
+      const heading = artist.name.replace(/\s+\(\d+\)$/, '');
+      const key = normalizeArtistSortKey(heading);
+      if (keys.has(key)) continue;
+      planned.push({
+        key,
+        heading,
+        releases: [],
+        creditKeys: [artist.name],
+        planned: true,
+        plannedArtistId: artist.id,
+      });
+      keys.add(key);
+    }
+    return [...groups, ...planned].sort((left, right) =>
+      left.key.localeCompare(right.key, undefined, { sensitivity: 'base' }),
+    );
+  }
+
+  togglePlanArtist(): void {
+    this.planArtistOpen.update((open) => !open);
+    if (!this.planArtistOpen()) {
+      this.planArtistQuery.set('');
+      this.plannedArtists.clearSearch();
+    }
+  }
+
+  onPlanArtistQuery(value: string): void {
+    this.planArtistQuery.set(value);
+    if (this.planSearchTimer) clearTimeout(this.planSearchTimer);
+    this.planSearchTimer = setTimeout(() => {
+      void this.plannedArtists.search(value);
+    }, 300);
+  }
+
+  async addPlannedArtist(artistId: number): Promise<void> {
+    const added = await this.plannedArtists.add(artistId);
+    if (!added) return;
+    this.planArtistQuery.set('');
+    this.expandedArtists.update((current) =>
+      new Set(current).add(normalizeArtistSortKey(added.name.replace(/\s+\(\d+\)$/, ''))),
+    );
+    void this.reloadSummary();
+  }
+
+  async removePlannedArtist(group: CollectionGroup): Promise<void> {
+    if (!group.plannedArtistId) return;
+    await this.plannedArtists.remove(group.plannedArtistId);
   }
 
   supportsMissingAlbums(group: CollectionGroup): boolean {
