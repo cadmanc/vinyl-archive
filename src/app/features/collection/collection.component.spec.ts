@@ -120,6 +120,20 @@ describe('sortCollection', () => {
       groups.find((group) => group.heading === 'Tom Petty')?.releases.map((r) => r.id),
     ).toEqual([2, 3, 1]);
   });
+
+  it('files No Artist releases under their label', () => {
+    const control: Release = {
+      ...release(1, 'No Artist', 'Shepard Fairey Obey Giant Control', 2012),
+      basicInfo: {
+        artists: ['No Artist'],
+        title: 'Shepard Fairey Obey Giant Control',
+        year: 2012,
+        formats: [],
+        labels: ['Serato Pressings'],
+      },
+    };
+    expect(groupCollection([control]).map((group) => group.heading)).toEqual(['Serato Pressings']);
+  });
 });
 
 describe('CollectionComponent original year display', () => {
