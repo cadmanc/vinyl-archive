@@ -46,17 +46,23 @@
       }
       <ul class="plan-artist-results">
         @for (result of plannedArtists.searchResults(); track result.id) {
-          <li>
+          <li class="plan-artist-result">
+            <a
+              class="plan-artist-name"
+              [href]="'https://www.discogs.com/artist/' + result.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open on Discogs"
+            >
+              {{ result.name }}
+            </a>
             <button
               type="button"
-              class="plan-artist-result"
+              class="plan-artist-action"
               [disabled]="plannedArtists.pending()"
               (click)="addPlannedArtist(result.id)"
             >
-              <span>{{ result.name }}</span>
-              <span class="plan-artist-action">
-                {{ plannedArtists.isPlanned(result.id) ? 'Check' : 'Add' }}
-              </span>
+              {{ plannedArtists.isPlanned(result.id) ? 'Check' : 'Add' }}
             </button>
           </li>
         }
