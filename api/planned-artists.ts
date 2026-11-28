@@ -128,12 +128,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       `Plan artist ${artist.name}`,
     );
     // Only this artist — not the whole library. Partial progress is saved if time runs out.
+    let check: Awaited<ReturnType<typeof populatePlannedArtist>> | undefined;
     try {
-      await populatePlannedArtist(entry, discogsToken, githubToken);
+      check = await populatePlannedArtist(entry, discogsToken, githubToken);
     } catch (error) {
       console.error(`Could not populate planned artist ${entry.name}:`, error);
     }
-    res.status(200).json(saved);
+    res.status(200).json({ ...saved, ...(check ? { check } : {}) });
   } catch (error) {
     console.error('Planned artists could not be saved:', error);
     res.status(502).json({ error: 'Planned artists could not be saved' });

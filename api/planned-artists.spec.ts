@@ -1,5 +1,9 @@
 jest.mock('./_populate-planned-artist', () => ({
-  populatePlannedArtist: jest.fn(async () => ({ complete: true })),
+  populatePlannedArtist: jest.fn(async () => ({
+    complete: true,
+    name: 'Radiohead',
+    summary: { cachedAt: '2026-01-01', complete: true, albums: [] },
+  })),
 }));
 
 import handler from './planned-artists';
@@ -76,7 +80,14 @@ describe('planned artists API', () => {
 
     await handler({ method: 'PUT', query: { artistId: '45' }, headers: owner }, response);
 
-    expect(response.body).toEqual({ artists: [{ id: 45, name: 'Radiohead' }] });
+    expect(response.body).toEqual({
+      artists: [{ id: 45, name: 'Radiohead' }],
+      check: {
+        complete: true,
+        name: 'Radiohead',
+        summary: { cachedAt: '2026-01-01', complete: true, albums: [] },
+      },
+    });
     expect(populatePlannedArtist).toHaveBeenCalledWith(
       { id: 45, name: 'Radiohead' },
       'token',

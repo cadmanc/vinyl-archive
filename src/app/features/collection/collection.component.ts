@@ -336,19 +336,24 @@ export class CollectionComponent implements OnInit, OnDestroy {
     this.planArtistQuery.set('');
     this.planArtistOpen.set(false);
     this.expandedArtists.update((current) =>
-      new Set(current).add(normalizeArtistSortKey(added.name.replace(/\s+\(\d+\)$/, ''))),
+      new Set(current).add(normalizeArtistSortKey(added.artist.name.replace(/\s+\(\d+\)$/, ''))),
     );
-    void this.watchPlannedArtistSummary(added.name);
-  }
-
-  /** Reloads summary until this artist's Discogs check appears (or ~2 minutes pass). */
-  private async watchPlannedArtistSummary(artistName: string): Promise<void> {
-    const deadline = Date.now() + 120_000;
-    while (Date.now() < deadline) {
-      await this.loadMissingAlbumsSummary();
-      if (this.artistAlbums()[artistName]?.status === 'ready') return;
-      await new Promise((resolve) => setTimeout(resolve, 3_000));
+    if (added.check?.summary.albums) {
+      this.setArtistAlbums(added.check.name, {
+        status: 'ready',
+        value: added.check.summary.albums,
+      });
+    } else if (added.check) {
+      this.serverProgress.update((current) => ({
+        ...current,
+        [added.check!.name]: {
+          checked: added.check!.summary.checked ?? 0,
+          total: added.check!.summary.total,
+        },
+      }));
     }
+    // One quiet refresh for auto-hidden EPs/comps — no polling loop.
+    void this.loadMissingAlbumsSummary(true);
   }
 
   async removePlannedArtist(group: CollectionGroup): Promise<void> {
@@ -501,13 +506,13 @@ export class CollectionComponent implements OnInit, OnDestroy {
     void this.loadPressings(masterId);
   }
 
-  private async loadMissingAlbumsSummary(): Promise<void> {
-    this.summaryStatus.set('loading');
+  private async loadMissingAlbumsSummary(quiet = false): Promise<void> {
+    if (!quiet) this.summaryStatus.set('loading');
     try {
       // Counts leave out hidden albums, so both arrive before anything is shown.
       const [summary] = await Promise.all([
         this.missingAlbumsService.loadSummary(),
-        this.hiddenAlbums.load(),
+        this.hiddenAlbums.load(true),
       ]);
       this.artistAlbums.update((current) => {
         const next = { ...current };
@@ -526,7 +531,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
       this.summaryStatus.set('ready');
     } catch (error) {
       console.error('Failed to load missing albums summary:', error);
-      this.summaryStatus.set('error');
+      if (!quiet) this.summaryStatus.set('error');
     }
   }
 

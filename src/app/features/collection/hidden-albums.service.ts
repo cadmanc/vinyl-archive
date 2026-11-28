@@ -22,7 +22,8 @@ export class HiddenAlbumsService {
   readonly canEdit = signal(this.ownerKey !== null);
   private loading: Promise<void> | null = null;
 
-  load(): Promise<void> {
+  load(force = false): Promise<void> {
+    if (force) this.loading = null;
     this.loading ??= this.fetchHidden();
     return this.loading;
   }

@@ -20,6 +20,17 @@ export interface ArtistSearchResult {
   thumb?: string;
 }
 
+export interface PlannedArtistCheck {
+  complete: boolean;
+  name: string;
+  summary: {
+    complete: boolean;
+    albums: { masterId: number; title: string; year?: number; kind?: string }[] | null;
+    checked?: number;
+    total?: number;
+  };
+}
+
 /**
  * Artists the owner wants on the archive before owning a record by them. Saved on GitHub;
  * the daily job checks their discographies like collection artists.
@@ -69,7 +80,9 @@ export class PlannedArtistsService {
     this.searchResults.set([]);
   }
 
-  async add(artistId: number): Promise<PlannedArtist | null> {
+  async add(
+    artistId: number,
+  ): Promise<{ artist: PlannedArtist; check?: PlannedArtistCheck } | null> {
     if (!this.canEdit() || this.pending()) return null;
     this.pending.set(true);
     try {
@@ -79,11 +92,15 @@ export class PlannedArtistsService {
       });
       if (response.status === 401) this.lock();
       if (!response.ok) throw new Error(`Adding a planned artist failed with ${response.status}`);
-      const body = (await response.json()) as { artists: PlannedArtist[] };
+      const body = (await response.json()) as {
+        artists: PlannedArtist[];
+        check?: PlannedArtistCheck;
+      };
       this.artists.set(body.artists ?? []);
       rememberOwnerChange(SAVED_PLANNED, body.artists ?? []);
       this.searchResults.set([]);
-      return body.artists?.find((artist) => artist.id === artistId) ?? null;
+      const artist = body.artists?.find((entry) => entry.id === artistId);
+      return artist ? { artist, check: body.check } : null;
     } catch (error) {
       console.error('Failed to add a planned artist:', error);
       return null;

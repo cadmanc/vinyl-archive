@@ -320,23 +320,21 @@ export async function populatePlannedArtist(
     `Check planned artist ${artist.name}`,
   );
 
+  const summaryEntry = {
+    cachedAt: document.cachedAt,
+    complete: document.complete,
+    albums: document.complete ? document.albums : document.albums.length ? document.albums : null,
+    ...(!document.complete
+      ? { checked: document.checked, total: document.masters.length || undefined }
+      : {}),
+  };
+
   await updateDataFile<SummaryFile>(
     'summary.json',
     githubToken,
     (current) => {
       const artists = { ...(current?.artists ?? {}) };
-      artists[artist.name] = {
-        cachedAt: document.cachedAt,
-        complete: document.complete,
-        albums: document.complete
-          ? document.albums
-          : document.albums.length
-            ? document.albums
-            : null,
-        ...(!document.complete
-          ? { checked: document.checked, total: document.masters.length || undefined }
-          : {}),
-      };
+      artists[artist.name] = summaryEntry;
       return { artists };
     },
     `Summary for planned artist ${artist.name}`,
@@ -358,5 +356,5 @@ export async function populatePlannedArtist(
     }
   }
 
-  return { complete: document.complete };
+  return { complete: document.complete, name: artist.name, summary: summaryEntry };
 }
