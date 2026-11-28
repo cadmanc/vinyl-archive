@@ -113,7 +113,8 @@
       </span>
       @if (overview(); as totals) {
         <span class="record-count">
-          <strong>{{ totals.artists }} artists</strong> · {{ totals.missing }} albums missing
+          <strong>{{ totals.artists }} artists</strong> · {{ totals.missing }} albums missing ·
+          {{ totals.wanted }} wanted
         </span>
       }
       @if (collectionValue.value(); as value) {

@@ -135,11 +135,19 @@ export class CollectionComponent implements OnInit, OnDestroy {
   overview = computed(() => {
     if (this.summaryStatus() !== 'ready') return null;
     this.plannedArtists.artists();
+    this.wantlist.wantedMasters();
+    this.hiddenAlbums.hidden();
     const artists = this.withPlannedArtists(groupCollection(this.releases())).filter((group) =>
       this.supportsMissingAlbums(group),
     );
-    const missing = artists.reduce((total, group) => total + this.missingAlbums(group).length, 0);
-    return { artists: artists.length, missing };
+    let missing = 0;
+    let wanted = 0;
+    for (const group of artists) {
+      const albums = this.missingAlbums(group);
+      missing += albums.length;
+      wanted += albums.filter((album) => this.hasWantedPressing(album.masterId)).length;
+    }
+    return { artists: artists.length, missing, wanted };
   });
   totalCopies = computed(() => countCopies(this.releases()));
   filteredCopies = computed(() => countCopies(this.filteredReleases()));
