@@ -129,7 +129,8 @@ describe('sortCollection', () => {
         title: 'Shepard Fairey Obey Giant Control',
         year: 2012,
         formats: [],
-        labels: ['Serato Pressings'],
+        label: 'Serato Pressings',
+        catalogNumber: 'SCV-AS003',
       },
     };
     expect(groupCollection([control]).map((group) => group.heading)).toEqual(['Serato Pressings']);

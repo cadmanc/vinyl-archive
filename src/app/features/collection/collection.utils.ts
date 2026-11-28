@@ -70,7 +70,7 @@ function stripDiscogsNumber(artist: string): string {
 function groupHeading(release: Release, soloArtists: Set<string>): string {
   const [first, ...others] = release.basicInfo.artists;
   if (isNoArtist(first) && others.length === 0) {
-    const label = release.basicInfo.labels?.[0]?.trim();
+    const label = (release.basicInfo.label || release.basicInfo.labels?.[0] || '').trim();
     if (label) return stripDiscogsNumber(label);
   }
   if (others.length > 0 && soloArtists.has(first)) return stripDiscogsNumber(first);

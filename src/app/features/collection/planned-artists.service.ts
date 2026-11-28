@@ -25,7 +25,14 @@ export interface PlannedArtistCheck {
   name: string;
   summary: {
     complete: boolean;
-    albums: { masterId: number; title: string; year?: number; kind?: string }[] | null;
+    albums:
+      | {
+          masterId: number;
+          title: string;
+          year?: number;
+          kind?: 'album' | 'ep' | 'compilation';
+        }[]
+      | null;
     checked?: number;
     total?: number;
   };
