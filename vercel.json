@@ -8,6 +8,9 @@
   "functions": {
     "api/missing-albums.ts": {
       "maxDuration": 60
+    },
+    "api/planned-artists.ts": {
+      "maxDuration": 60
     }
   }
 }

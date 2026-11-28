@@ -25,8 +25,8 @@
         </button>
       </div>
       <p class="plan-artist-hint">
-        Search Discogs for an artist you don’t own yet. Their missing albums show up after the next
-        refresh, and you can mark pressings as Wanted.
+        Search Discogs for an artist you don’t own yet. Only that artist is checked — usually under
+        a minute — then you can mark pressings as Wanted.
       </p>
       <input
         class="plan-artist-input"
@@ -50,12 +50,12 @@
             <button
               type="button"
               class="plan-artist-result"
-              [disabled]="plannedArtists.pending() || plannedArtists.isPlanned(result.id)"
+              [disabled]="plannedArtists.pending()"
               (click)="addPlannedArtist(result.id)"
             >
               <span>{{ result.name }}</span>
               <span class="plan-artist-action">
-                {{ plannedArtists.isPlanned(result.id) ? 'Added' : 'Add' }}
+                {{ plannedArtists.isPlanned(result.id) ? 'Check' : 'Add' }}
               </span>
             </button>
           </li>

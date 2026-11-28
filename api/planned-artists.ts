@@ -6,6 +6,7 @@ import {
   type PlannedArtist,
   type PlannedArtistsFile,
 } from './_owner-data.js';
+import { populatePlannedArtist } from './_populate-planned-artist.js';
 
 const DISCOGS_API_URL = 'https://api.discogs.com';
 const DISCOGS_USER_AGENT = 'VinylArchive/1.0';
@@ -49,32 +50,9 @@ async function discogsGet<T>(
   return (await response.json()) as T;
 }
 
-async function requestRefresh(): Promise<void> {
-  const token = process.env.GITHUB_DATA_TOKEN?.trim();
-  const repository = process.env.GITHUB_DATA_REPOSITORY?.trim() || 'cadmanc/vinyl-archive';
-  if (!token) return;
-  try {
-    await fetch(
-      `https://api.github.com/repos/${repository}/actions/workflows/missing-albums-refresh.yml/dispatches`,
-      {
-        method: 'POST',
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'User-Agent': 'VinylArchive/1.0',
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-        body: JSON.stringify({ ref: 'main' }),
-      },
-    );
-  } catch (error) {
-    console.warn('Could not start a missing-albums refresh:', error);
-  }
-}
-
 /**
  * Owner-only: search Discogs artists (GET ?q=), add one to the plan (PUT ?artistId=),
- * or remove one (DELETE ?artistId=). The daily job checks planned artists like owned ones.
+ * or remove one (DELETE ?artistId=). Adding one checks only that artist on Discogs and saves the result.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const ownerKey = process.env.WANTLIST_OWNER_KEY?.trim();
@@ -149,7 +127,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       (current) => withPlannedArtist(current, entry),
       `Plan artist ${artist.name}`,
     );
-    await requestRefresh();
+    // Only this artist — not the whole library. Partial progress is saved if time runs out.
+    try {
+      await populatePlannedArtist(entry, discogsToken, githubToken);
+    } catch (error) {
+      console.error(`Could not populate planned artist ${entry.name}:`, error);
+    }
     res.status(200).json(saved);
   } catch (error) {
     console.error('Planned artists could not be saved:', error);

@@ -1,4 +1,9 @@
+jest.mock('./_populate-planned-artist', () => ({
+  populatePlannedArtist: jest.fn(async () => ({ complete: true })),
+}));
+
 import handler from './planned-artists';
+import { populatePlannedArtist } from './_populate-planned-artist';
 
 const createResponse = () => {
   const response = { statusCode: 0, body: undefined as unknown } as {
@@ -62,23 +67,27 @@ describe('planned artists API', () => {
     expect(response.body).toEqual({ results: [{ id: 45, name: 'Radiohead', thumb: undefined }] });
   });
 
-  it('adds an artist to the plan and asks for a refresh', async () => {
+  it('adds an artist and checks only that artist on Discogs', async () => {
     fetchMock
       .mockResolvedValueOnce({ ok: true, json: async () => ({ id: 45, name: 'Radiohead' }) })
       .mockResolvedValueOnce(savedFile([]))
-      .mockResolvedValueOnce({ ok: true })
-      .mockResolvedValueOnce({ ok: true, status: 204 });
+      .mockResolvedValueOnce({ ok: true });
     const response = createResponse();
 
     await handler({ method: 'PUT', query: { artistId: '45' }, headers: owner }, response);
 
     expect(response.body).toEqual({ artists: [{ id: 45, name: 'Radiohead' }] });
+    expect(populatePlannedArtist).toHaveBeenCalledWith(
+      { id: 45, name: 'Radiohead' },
+      'token',
+      'github-token',
+    );
     expect(
       fetchMock.mock.calls.some(
         ([url]) =>
           typeof url === 'string' && url.includes('actions/workflows/missing-albums-refresh.yml'),
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('removes a planned artist', async () => {

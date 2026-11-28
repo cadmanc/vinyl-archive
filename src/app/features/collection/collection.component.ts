@@ -316,10 +316,21 @@ export class CollectionComponent implements OnInit, OnDestroy {
     const added = await this.plannedArtists.add(artistId);
     if (!added) return;
     this.planArtistQuery.set('');
+    this.planArtistOpen.set(false);
     this.expandedArtists.update((current) =>
       new Set(current).add(normalizeArtistSortKey(added.name.replace(/\s+\(\d+\)$/, ''))),
     );
-    void this.reloadSummary();
+    void this.watchPlannedArtistSummary(added.name);
+  }
+
+  /** Reloads summary until this artist's Discogs check appears (or ~2 minutes pass). */
+  private async watchPlannedArtistSummary(artistName: string): Promise<void> {
+    const deadline = Date.now() + 120_000;
+    while (Date.now() < deadline) {
+      await this.loadMissingAlbumsSummary();
+      if (this.artistAlbums()[artistName]?.status === 'ready') return;
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+    }
   }
 
   async removePlannedArtist(group: CollectionGroup): Promise<void> {
