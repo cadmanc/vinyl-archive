@@ -184,13 +184,19 @@ describe('CollectionComponent hidden missing albums', () => {
     isWanted: () => false,
   } as any;
 
+  const filterStub = (wantedOnly = false) =>
+    ({
+      filters: () => ({ wantedOnly }),
+      hasActiveFilters: () => wantedOnly,
+    }) as any;
+
   it('stops counting hidden albums as missing and lists them for unhiding', () => {
     const hidden = new HiddenAlbumsService();
     const component = new CollectionComponent(
       {} as any,
       {} as any,
       {} as any,
-      {} as any,
+      filterStub(),
       {} as any,
       emptyWantlist,
       hidden,
@@ -232,7 +238,7 @@ describe('CollectionComponent hidden missing albums', () => {
       {} as any,
       {} as any,
       {} as any,
-      {} as any,
+      filterStub(),
       {} as any,
       wantlist,
       new HiddenAlbumsService(),
@@ -264,7 +270,7 @@ describe('CollectionComponent hidden missing albums', () => {
       {} as any,
       {} as any,
       {} as any,
-      {} as any,
+      filterStub(),
       {} as any,
       emptyWantlist,
       new HiddenAlbumsService(),

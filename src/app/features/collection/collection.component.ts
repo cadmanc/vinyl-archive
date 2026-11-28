@@ -126,10 +126,19 @@ export class CollectionComponent implements OnInit, OnDestroy {
     this.filterService.filters();
     return this.releases().filter((release) => this.filterService.matchesFilters(release));
   });
+  wantedOnly = computed(() => this.filterService.filters().wantedOnly);
   groups = computed(() => {
     this.plannedArtists.artists();
-    if (this.hasActiveFilters()) return groupCollection(this.filteredReleases());
-    return this.withPlannedArtists(groupCollection(this.filteredReleases()));
+    this.wantlist.wantedMasters();
+    this.hiddenAlbums.hidden();
+    this.artistAlbums();
+    const wantedOnly = this.wantedOnly();
+    const includePlanned = wantedOnly || !this.hasActiveFilters();
+    const base = includePlanned
+      ? this.withPlannedArtists(groupCollection(this.filteredReleases()))
+      : groupCollection(this.filteredReleases());
+    if (!wantedOnly) return base;
+    return base.filter((group) => this.wantedMissingAlbums(group).length > 0);
   });
   /** Totals across the whole collection, shown once the missing albums summary has loaded. */
   overview = computed(() => {
@@ -276,6 +285,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
 
   clearFilters(): void {
     this.filterService.resetFilters();
+    this.filterService.setExcludeBoxSets(false);
   }
 
   planArtistOpen = signal(false);
@@ -351,14 +361,25 @@ export class CollectionComponent implements OnInit, OnDestroy {
   }
 
   isArtistExpanded(key: string): boolean {
-    return this.expandedArtists().has(key);
+    return this.wantedOnly() || this.expandedArtists().has(key);
   }
 
   missingAlbums(group: CollectionGroup): MissingAlbum[] {
     return this.unownedAlbums(group).filter((album) => !this.hiddenAlbums.isHidden(album.masterId));
   }
 
+  /** Missing albums with at least one pressing on the wantlist. */
+  wantedMissingAlbums(group: CollectionGroup): MissingAlbum[] {
+    return this.missingAlbums(group).filter((album) => this.hasWantedPressing(album.masterId));
+  }
+
+  /** Albums listed under an artist — all missing, or only wanted when that filter is on. */
+  visibleMissingAlbums(group: CollectionGroup): MissingAlbum[] {
+    return this.wantedOnly() ? this.wantedMissingAlbums(group) : this.missingAlbums(group);
+  }
+
   hiddenMissingAlbums(group: CollectionGroup): MissingAlbum[] {
+    if (this.wantedOnly()) return [];
     return this.unownedAlbums(group).filter((album) => this.hiddenAlbums.isHidden(album.masterId));
   }
 
@@ -425,11 +446,12 @@ export class CollectionComponent implements OnInit, OnDestroy {
   missingSummary(group: CollectionGroup): string {
     const state = this.artistAlbumsState(group);
     if (state?.status === 'ready') {
+      const wanted = this.wantedMissingAlbums(group).length;
+      if (this.wantedOnly()) return `${wanted} wanted`;
       const owned = group.releases.length;
-      const missing = this.missingAlbums(group);
-      const wanted = missing.filter((album) => this.hasWantedPressing(album.masterId)).length;
+      const missing = this.missingAlbums(group).length;
       const wantedPart = wanted > 0 ? `, ${wanted} wanted` : '';
-      return `${owned} ${owned === 1 ? 'Album' : 'Albums'}, ${missing.length} missing${wantedPart}`;
+      return `${owned} ${owned === 1 ? 'Album' : 'Albums'}, ${missing} missing${wantedPart}`;
     }
     if (this.summaryStatus() !== 'ready') return 'Missing albums';
     const progress = this.groupProgress(group);

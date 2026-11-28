@@ -103,6 +103,19 @@
               </div>
             </div>
           }
+
+          <div class="filter-group">
+            <div class="chip-container">
+              <button
+                type="button"
+                class="chip"
+                [class.selected]="wantedOnly()"
+                (click)="toggleWantedOnly()"
+              >
+                Wanted
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

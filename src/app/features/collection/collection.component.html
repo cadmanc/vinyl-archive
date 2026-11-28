@@ -149,10 +149,14 @@
     <p class="collection-status">Loading collection...</p>
   } @else if (releases().length === 0) {
     <p class="collection-status">No records found in your collection.</p>
-  } @else if (filteredReleases().length === 0) {
+  } @else if (!wantedOnly() && filteredReleases().length === 0) {
     <p class="collection-status">No records match these filters.</p>
   } @else if (groups().length === 0) {
-    <p class="collection-status">Every artist here has all their albums on vinyl.</p>
+    <p class="collection-status">
+      {{
+        wantedOnly() ? 'No wanted albums yet.' : 'Every artist here has all their albums on vinyl.'
+      }}
+    </p>
   } @else {
     <section class="collection-list" aria-label="Your collection">
       @for (letter of letters; track letter) {
@@ -205,16 +209,18 @@
                             {{ checkingMessage(group) }}
                           }
                         </p>
-                      } @else if (missingAlbums(group).length === 0) {
+                      } @else if (visibleMissingAlbums(group).length === 0) {
                         <p class="missing-status">
                           {{
-                            hiddenMissingAlbums(group).length
-                              ? 'Nothing else is missing.'
-                              : 'You own every official album on vinyl.'
+                            wantedOnly()
+                              ? 'No wanted albums for this artist.'
+                              : hiddenMissingAlbums(group).length
+                                ? 'Nothing else is missing.'
+                                : 'You own every official album on vinyl.'
                           }}
                         </p>
                       } @else {
-                        @for (album of missingAlbums(group); track album.masterId) {
+                        @for (album of visibleMissingAlbums(group); track album.masterId) {
                           <div class="missing-album">
                             <div class="missing-album-row" (click)="toggleAlbum(album.masterId)">
                               <button
@@ -389,104 +395,106 @@
                     </div>
                   }
                   @for (release of group.releases; track release.id) {
-                    <article
-                      class="release-row"
-                      [class.expanded]="isExpanded(release.id)"
-                      tabindex="0"
-                      (click)="toggleExpanded(release.id)"
-                      (keydown.enter)="toggleExpanded(release.id)"
-                      (keydown.space)="toggleExpanded(release.id); $event.preventDefault()"
-                    >
-                      <div class="artwork-frame">
-                        @if (release.basicInfo.coverImage || release.basicInfo.thumb) {
-                          <img
-                            [src]="release.basicInfo.coverImage || release.basicInfo.thumb"
-                            [alt]="release.basicInfo.title + ' album artwork'"
-                          />
-                        } @else {
-                          <div class="artwork-placeholder" aria-hidden="true">No art</div>
-                        }
-                      </div>
-                      <h4 [attr.title]="release.basicInfo.title">
-                        <a
-                          class="release-link"
-                          [href]="'https://www.discogs.com/release/' + release.id"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          (click)="$event.stopPropagation()"
-                          (keydown.enter)="$event.stopPropagation()"
-                          (keydown.space)="$event.stopPropagation()"
-                          >{{ release.basicInfo.title }}</a
-                        >
-                        @if ((release.copies ?? 1) > 1) {
-                          <span class="copy-count" [attr.aria-label]="release.copies + ' copies'"
-                            >&times;{{ release.copies }}</span
-                          >
-                        }
-                      </h4>
-                      <div class="metadata-cell metadata-original">
-                        <dt>Original</dt>
-                        <dd>{{ originalYear(release) }}</dd>
-                      </div>
-                      <div class="metadata-cell metadata-pressing">
-                        <dt>Pressing</dt>
-                        <dd>{{ release.basicInfo.year || 'Unknown' }}</dd>
-                      </div>
-                      <div class="metadata-cell metadata-tracks">
-                        <dt>Tracks</dt>
-                        <dd>{{ trackCountLabel(release) }}</dd>
-                      </div>
-                      <div class="metadata-cell metadata-runtime">
-                        <dt>Runtime</dt>
-                        <dd>{{ runtimeLabel(release) }}</dd>
-                      </div>
-                      <div class="metadata-cell flexible-metadata metadata-label">
-                        <dt>Label / catalog</dt>
-                        <dd [attr.title]="labelAndCatalog(release)">
-                          {{ labelAndCatalog(release) }}
-                        </dd>
-                      </div>
-                      <div class="metadata-cell flexible-metadata metadata-format">
-                        <dt>Format</dt>
-                        <dd [attr.title]="formatLabel(release)">{{ formatLabel(release) }}</dd>
-                      </div>
-                      <button
-                        type="button"
-                        class="disclosure"
-                        [attr.aria-expanded]="isExpanded(release.id)"
-                        [attr.aria-label]="
-                          isExpanded(release.id) ? 'Collapse tracklist' : 'Expand tracklist'
-                        "
-                        (click)="$event.stopPropagation(); toggleExpanded(release.id)"
+                    @if (!wantedOnly()) {
+                      <article
+                        class="release-row"
+                        [class.expanded]="isExpanded(release.id)"
+                        tabindex="0"
+                        (click)="toggleExpanded(release.id)"
+                        (keydown.enter)="toggleExpanded(release.id)"
+                        (keydown.space)="toggleExpanded(release.id); $event.preventDefault()"
                       >
-                        @if (isExpanded(release.id)) {
-                          &#x25B2;
-                        } @else {
-                          &#x25BC;
-                        }
-                      </button>
-                      @if (isExpanded(release.id)) {
-                        <div class="tracklist" (click)="$event.stopPropagation()">
-                          @if (release.basicInfo.detailsFetched !== true) {
-                            <p class="tracklist-empty">Fetching...</p>
-                          } @else if (release.basicInfo.tracklist?.length) {
-                            @for (track of release.basicInfo.tracklist; track $index) {
-                              <div class="track-row">
-                                <span class="track-position">{{
-                                  track.position || $index + 1
-                                }}</span>
-                                <span class="track-title">{{ track.title }}</span>
-                                <span class="track-duration">{{
-                                  track.duration || 'Unknown'
-                                }}</span>
-                              </div>
-                            }
+                        <div class="artwork-frame">
+                          @if (release.basicInfo.coverImage || release.basicInfo.thumb) {
+                            <img
+                              [src]="release.basicInfo.coverImage || release.basicInfo.thumb"
+                              [alt]="release.basicInfo.title + ' album artwork'"
+                            />
                           } @else {
-                            <p class="tracklist-empty">Tracklist unavailable.</p>
+                            <div class="artwork-placeholder" aria-hidden="true">No art</div>
                           }
                         </div>
-                      }
-                    </article>
+                        <h4 [attr.title]="release.basicInfo.title">
+                          <a
+                            class="release-link"
+                            [href]="'https://www.discogs.com/release/' + release.id"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            (click)="$event.stopPropagation()"
+                            (keydown.enter)="$event.stopPropagation()"
+                            (keydown.space)="$event.stopPropagation()"
+                            >{{ release.basicInfo.title }}</a
+                          >
+                          @if ((release.copies ?? 1) > 1) {
+                            <span class="copy-count" [attr.aria-label]="release.copies + ' copies'"
+                              >&times;{{ release.copies }}</span
+                            >
+                          }
+                        </h4>
+                        <div class="metadata-cell metadata-original">
+                          <dt>Original</dt>
+                          <dd>{{ originalYear(release) }}</dd>
+                        </div>
+                        <div class="metadata-cell metadata-pressing">
+                          <dt>Pressing</dt>
+                          <dd>{{ release.basicInfo.year || 'Unknown' }}</dd>
+                        </div>
+                        <div class="metadata-cell metadata-tracks">
+                          <dt>Tracks</dt>
+                          <dd>{{ trackCountLabel(release) }}</dd>
+                        </div>
+                        <div class="metadata-cell metadata-runtime">
+                          <dt>Runtime</dt>
+                          <dd>{{ runtimeLabel(release) }}</dd>
+                        </div>
+                        <div class="metadata-cell flexible-metadata metadata-label">
+                          <dt>Label / catalog</dt>
+                          <dd [attr.title]="labelAndCatalog(release)">
+                            {{ labelAndCatalog(release) }}
+                          </dd>
+                        </div>
+                        <div class="metadata-cell flexible-metadata metadata-format">
+                          <dt>Format</dt>
+                          <dd [attr.title]="formatLabel(release)">{{ formatLabel(release) }}</dd>
+                        </div>
+                        <button
+                          type="button"
+                          class="disclosure"
+                          [attr.aria-expanded]="isExpanded(release.id)"
+                          [attr.aria-label]="
+                            isExpanded(release.id) ? 'Collapse tracklist' : 'Expand tracklist'
+                          "
+                          (click)="$event.stopPropagation(); toggleExpanded(release.id)"
+                        >
+                          @if (isExpanded(release.id)) {
+                            &#x25B2;
+                          } @else {
+                            &#x25BC;
+                          }
+                        </button>
+                        @if (isExpanded(release.id)) {
+                          <div class="tracklist" (click)="$event.stopPropagation()">
+                            @if (release.basicInfo.detailsFetched !== true) {
+                              <p class="tracklist-empty">Fetching...</p>
+                            } @else if (release.basicInfo.tracklist?.length) {
+                              @for (track of release.basicInfo.tracklist; track $index) {
+                                <div class="track-row">
+                                  <span class="track-position">{{
+                                    track.position || $index + 1
+                                  }}</span>
+                                  <span class="track-title">{{ track.title }}</span>
+                                  <span class="track-duration">{{
+                                    track.duration || 'Unknown'
+                                  }}</span>
+                                </div>
+                              }
+                            } @else {
+                              <p class="tracklist-empty">Tracklist unavailable.</p>
+                            }
+                          </div>
+                        }
+                      </article>
+                    }
                   }
                 </section>
               }

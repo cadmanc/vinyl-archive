@@ -125,6 +125,13 @@ describe('FilterService', () => {
 
       expect(service.hasActiveFilters()).toBe(true);
     });
+
+    it('should return true when wantedOnly is enabled', () => {
+      service.setExcludeBoxSets(false);
+      service.setWantedOnly(true);
+
+      expect(service.hasActiveFilters()).toBe(true);
+    });
   });
 
   describe('matchesFilters', () => {

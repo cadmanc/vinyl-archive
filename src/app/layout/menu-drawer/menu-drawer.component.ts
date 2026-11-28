@@ -29,6 +29,7 @@ export class MenuDrawerComponent implements OnDestroy {
   selectedOriginalDecades = computed(() => new Set(this.filterService.filters().originalDecades));
   selectedVinylSizes = computed(() => new Set(this.filterService.filters().vinylSizes));
   selectedDiscCounts = computed(() => new Set(this.filterService.filters().discCounts));
+  wantedOnly = computed(() => this.filterService.filters().wantedOnly);
 
   hasGenres = computed(() => this.availableGenres().length > 0);
   hasOriginalDecades = computed(() => this.availableOriginalDecades().length > 0);
@@ -155,6 +156,11 @@ export class MenuDrawerComponent implements OnDestroy {
 
   toggleDiscCount(count: number): void {
     this.filterService.toggleDiscCount(count);
+    this.filtersChanged.emit();
+  }
+
+  toggleWantedOnly(): void {
+    this.filterService.toggleWantedOnly();
     this.filtersChanged.emit();
   }
 

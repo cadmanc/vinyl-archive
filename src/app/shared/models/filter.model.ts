@@ -6,6 +6,8 @@ export interface RecommendationFilters {
   notPlayedIn6Months: boolean;
   vinylSizes: string[];
   discCounts: number[];
+  /** Show only artists with wantlist albums, and only those albums. */
+  wantedOnly: boolean;
 }
 
 export const DEFAULT_FILTERS: RecommendationFilters = {
@@ -16,6 +18,7 @@ export const DEFAULT_FILTERS: RecommendationFilters = {
   notPlayedIn6Months: false,
   vinylSizes: [],
   discCounts: [],
+  wantedOnly: false,
 };
 
 /** Genre filters Discogs only tracks as styles, matched against each release's styles. */

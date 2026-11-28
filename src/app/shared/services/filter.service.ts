@@ -21,7 +21,8 @@ export class FilterService {
       f.originalDecades.length > 0 ||
       f.notPlayedIn6Months ||
       f.vinylSizes.length > 0 ||
-      f.discCounts.length > 0
+      f.discCounts.length > 0 ||
+      f.wantedOnly
     );
   });
 
@@ -203,6 +204,14 @@ export class FilterService {
       ? current.filter((c) => c !== count)
       : [...current, count];
     this.setDiscCounts(updated);
+  }
+
+  setWantedOnly(enabled: boolean): void {
+    this.updateFilters({ wantedOnly: enabled });
+  }
+
+  toggleWantedOnly(): void {
+    this.setWantedOnly(!this.filtersSignal().wantedOnly);
   }
 
   /**
