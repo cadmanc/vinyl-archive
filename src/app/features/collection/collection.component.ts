@@ -31,6 +31,7 @@ import {
   COLLECTION_LETTERS,
   CollectionGroup,
   groupCollection,
+  normalizeArtistSortKey,
   sortCollection,
 } from './collection.utils';
 
