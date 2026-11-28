@@ -418,7 +418,10 @@ export class CollectionComponent implements OnInit, OnDestroy {
     const state = this.artistAlbumsState(group);
     if (state?.status === 'ready') {
       const owned = group.releases.length;
-      return `${owned} ${owned === 1 ? 'Album' : 'Albums'}, ${this.missingAlbums(group).length} missing`;
+      const missing = this.missingAlbums(group);
+      const wanted = missing.filter((album) => this.hasWantedPressing(album.masterId)).length;
+      const wantedPart = wanted > 0 ? `, ${wanted} wanted` : '';
+      return `${owned} ${owned === 1 ? 'Album' : 'Albums'}, ${missing.length} missing${wantedPart}`;
     }
     if (this.summaryStatus() !== 'ready') return 'Missing albums';
     const progress = this.groupProgress(group);

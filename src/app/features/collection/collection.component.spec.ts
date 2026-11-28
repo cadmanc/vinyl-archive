@@ -179,6 +179,11 @@ describe('CollectionComponent original year display', () => {
 describe('CollectionComponent hidden missing albums', () => {
   afterEach(() => localStorage.clear());
 
+  const emptyWantlist = {
+    isWantedMaster: () => false,
+    isWanted: () => false,
+  } as any;
+
   it('stops counting hidden albums as missing and lists them for unhiding', () => {
     const hidden = new HiddenAlbumsService();
     const component = new CollectionComponent(
@@ -187,7 +192,7 @@ describe('CollectionComponent hidden missing albums', () => {
       {} as any,
       {} as any,
       {} as any,
-      {} as any,
+      emptyWantlist,
       hidden,
     );
     const release: Release = {
@@ -218,6 +223,42 @@ describe('CollectionComponent hidden missing albums', () => {
     expect(component.missingAlbums(group)).toHaveLength(2);
   });
 
+  it('includes wanted missing albums in the artist summary', () => {
+    const wantlist = {
+      isWantedMaster: (masterId: number) => masterId === 10 || masterId === 12,
+      isWanted: () => false,
+    } as any;
+    const component = new CollectionComponent(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      wantlist,
+      new HiddenAlbumsService(),
+    );
+    const release: Release = {
+      id: 1,
+      instanceId: 1,
+      basicInfo: { title: 'Owned', artists: ['Slightly Stoopid'], formats: [] },
+      playCount: 0,
+      dateAdded: new Date(),
+    };
+    const [group] = groupCollection([release, { ...release, id: 2, instanceId: 2 }]);
+    component.artistAlbums.set({
+      [artistCreditKey(['Slightly Stoopid'])]: {
+        status: 'ready',
+        value: [
+          { masterId: 10, title: 'A', year: 1996 },
+          { masterId: 11, title: 'B', year: 1998 },
+          { masterId: 12, title: 'C', year: 2005 },
+        ],
+      },
+    } as any);
+
+    expect(component.missingSummary(group)).toBe('2 Albums, 3 missing, 2 wanted');
+  });
+
   it("combines the missing albums of an artist's solo and joint credits", () => {
     const component = new CollectionComponent(
       {} as any,
@@ -225,7 +266,7 @@ describe('CollectionComponent hidden missing albums', () => {
       {} as any,
       {} as any,
       {} as any,
-      {} as any,
+      emptyWantlist,
       new HiddenAlbumsService(),
     );
     const owned = (id: number, artists: string[]): Release => ({
