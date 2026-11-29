@@ -460,7 +460,9 @@ export class CollectionComponent implements OnInit, OnDestroy {
     }
     if (this.summaryStatus() !== 'ready') return 'Missing albums';
     const progress = this.groupProgress(group);
-    if (progress?.total) return `Checking ${progress.checked} of ${progress.total}`;
+    if (progress?.total) {
+      return `Checking ${progress.checked} of ${progress.total} — tap Check to continue`;
+    }
     return 'Checking Discogs…';
   }
 

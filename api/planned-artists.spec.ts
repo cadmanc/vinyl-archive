@@ -101,6 +101,39 @@ describe('planned artists API', () => {
     ).toBe(false);
   });
 
+  it('starts the daily job when the one-minute Discogs check is incomplete', async () => {
+    (populatePlannedArtist as jest.Mock).mockResolvedValueOnce({
+      complete: false,
+      name: 'George Clinton',
+      summary: {
+        cachedAt: '2026-01-01',
+        complete: false,
+        albums: null,
+        checked: 0,
+        total: 79,
+      },
+    });
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 29262, name: 'George Clinton' }),
+      })
+      .mockResolvedValueOnce(savedFile([]))
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: true, status: 204 });
+    const response = createResponse();
+
+    await handler({ method: 'PUT', query: { artistId: '29262' }, headers: owner }, response);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      fetchMock.mock.calls.some(
+        ([url]) =>
+          typeof url === 'string' && url.includes('actions/workflows/missing-albums-refresh.yml'),
+      ),
+    ).toBe(true);
+  });
+
   it('removes a planned artist', async () => {
     fetchMock
       .mockResolvedValueOnce(savedFile([{ id: 45, name: 'Radiohead' }]))

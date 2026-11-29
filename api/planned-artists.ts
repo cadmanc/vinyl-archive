@@ -50,6 +50,25 @@ async function discogsGet<T>(
   return (await response.json()) as T;
 }
 
+/** When the Vercel minute isn't enough, the free GitHub job finishes the artist overnight. */
+async function requestMissingAlbumsRefresh(githubToken: string): Promise<void> {
+  const response = await fetch(
+    'https://api.github.com/repos/cadmanc/vinyl-archive/actions/workflows/missing-albums-refresh.yml/dispatches',
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${githubToken}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    },
+  );
+  if (!response.ok) {
+    console.warn(`Could not start missing-albums refresh: ${response.status}`);
+  }
+}
+
 /**
  * Owner-only: search Discogs artists (GET ?q=), add one to the plan (PUT ?artistId=),
  * or remove one (DELETE ?artistId=). Adding one checks only that artist on Discogs and saves the result.
@@ -133,6 +152,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       check = await populatePlannedArtist(entry, discogsToken, githubToken);
     } catch (error) {
       console.error(`Could not populate planned artist ${entry.name}:`, error);
+    }
+    if (check && !check.complete) {
+      try {
+        await requestMissingAlbumsRefresh(githubToken);
+      } catch (error) {
+        console.warn('Could not start missing-albums refresh:', error);
+      }
     }
     res.status(200).json({ ...saved, ...(check ? { check } : {}) });
   } catch (error) {
