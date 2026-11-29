@@ -182,6 +182,17 @@
                       </button>
                     }
                     @if (group.planned && plannedArtists.canEdit()) {
+                      @if (needsDiscogsCheck(group)) {
+                        <button
+                          type="button"
+                          class="check-planned-artist"
+                          title="Continue Discogs check for this artist"
+                          [disabled]="plannedArtists.pending()"
+                          (click)="checkPlannedArtist(group)"
+                        >
+                          {{ plannedArtists.pending() ? 'Checking…' : 'Check' }}
+                        </button>
+                      }
                       <button
                         type="button"
                         class="remove-planned-artist"

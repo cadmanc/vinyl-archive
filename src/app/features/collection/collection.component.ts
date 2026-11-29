@@ -361,6 +361,18 @@ export class CollectionComponent implements OnInit, OnDestroy {
     await this.plannedArtists.remove(group.plannedArtistId);
   }
 
+  /** True when this planned artist still needs more Discogs work (or none has landed yet). */
+  needsDiscogsCheck(group: CollectionGroup): boolean {
+    if (!group.plannedArtistId || !this.plannedArtists.canEdit()) return false;
+    if (this.artistAlbumsState(group)?.status === 'ready') return false;
+    return true;
+  }
+
+  async checkPlannedArtist(group: CollectionGroup): Promise<void> {
+    if (!group.plannedArtistId || this.plannedArtists.pending()) return;
+    await this.addPlannedArtist(group.plannedArtistId);
+  }
+
   supportsMissingAlbums(group: CollectionGroup): boolean {
     return !MISSING_ALBUMS_EXCLUDED_ARTISTS.has(group.key);
   }
@@ -445,7 +457,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
     const counted = progress?.total
       ? ` (${progress.checked} of ${progress.total} titles so far)`
       : '';
-    return `Still being checked on Discogs${counted}. This fills in on its own.`;
+    return `Still being checked on Discogs${counted}. Use Check to continue, or wait for the daily job.`;
   }
 
   missingSummary(group: CollectionGroup): string {
@@ -460,9 +472,7 @@ export class CollectionComponent implements OnInit, OnDestroy {
     }
     if (this.summaryStatus() !== 'ready') return 'Missing albums';
     const progress = this.groupProgress(group);
-    if (progress?.total) {
-      return `Checking ${progress.checked} of ${progress.total} — tap Check to continue`;
-    }
+    if (progress?.total) return `Checking ${progress.checked} of ${progress.total}`;
     return 'Checking Discogs…';
   }
 

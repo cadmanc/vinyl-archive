@@ -261,6 +261,7 @@ h1 {
   }
 }
 
+.check-planned-artist,
 .remove-planned-artist {
   padding: 0;
   color: $text-muted;
@@ -274,6 +275,15 @@ h1 {
   &:hover {
     color: $text-accent;
   }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.65;
+  }
+}
+
+.check-planned-artist {
+  color: $color-primary;
 }
 
 .copy-count {
