@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { DatabaseService } from '../../core/database.service';
 import { Release } from '../../shared/models/release.model';
+import { ReleaseCoverDirective } from '../../shared/directives/release-cover.directive';
 import { MasterReleaseService } from '../discogs/master-release.service';
 import { FilterService } from '../../shared/services/filter.service';
 import {
@@ -91,6 +92,7 @@ function countCopies(releases: Release[]): number {
   standalone: true,
   imports: [
     CommonModule,
+    ReleaseCoverDirective,
     NavigationControlsComponent,
     MenuDrawerComponent,
     SearchSheetComponent,

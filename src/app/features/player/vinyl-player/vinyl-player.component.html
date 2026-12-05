@@ -62,10 +62,7 @@
 
             <!-- Album Art - spins on play -->
             <div class="album-art" [class.spinning]="isSpinning()">
-              <img
-                [src]="release.basicInfo.coverImage || release.basicInfo.thumb"
-                [alt]="release.basicInfo.title"
-              />
+              <img [appReleaseCover]="release" [alt]="release.basicInfo.title" />
               <div class="vinyl-texture"></div>
             </div>
 

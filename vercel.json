@@ -2,9 +2,22 @@
   "git": {
     "deploymentEnabled": {
       "missing-albums-data": false,
-      "owner-data": false
+      "owner-data": false,
+      "cover-art-data": false
     }
   },
+  "rewrites": [
+    {
+      "source": "/cover-art/:id(\\d+).webp",
+      "destination": "https://raw.githubusercontent.com/cadmanc/vinyl-archive/cover-art-data/covers/:id.webp"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/cover-art/:id(\\d+).webp",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "1" }]
+    }
+  ],
   "functions": {
     "api/missing-albums.ts": {
       "maxDuration": 60

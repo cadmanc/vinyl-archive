@@ -1,0 +1,51 @@
+name: Cover art refresh
+
+on:
+  workflow_run:
+    workflows: ['Missing albums refresh']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cover-art-refresh
+  cancel-in-progress: false
+
+env:
+  COVER_BRANCH: cover-art-data
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch saved artwork
+        run: |
+          if git fetch --depth 1 origin "$COVER_BRANCH"; then
+            git worktree add --detach cover-data FETCH_HEAD
+          else
+            git worktree add --orphan cover-data
+          fi
+          printf '{ "git": { "deploymentEnabled": false } }\n' > cover-data/vercel.json
+      - name: Save and publish thumbnails
+        run: |
+          node scripts/cover-art-refresh.mjs cover-data
+          cd cover-data
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+              commit -m "Update Archive cover art"
+            git push origin "HEAD:refs/heads/$COVER_BRANCH"
+          fi

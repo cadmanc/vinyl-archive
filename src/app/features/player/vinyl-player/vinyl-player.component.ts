@@ -8,6 +8,7 @@ import { PlaybackService } from '../playback.service';
 import { MasterReleaseService } from '../../discogs/master-release.service';
 import { DatabaseService } from '../../../core/database.service';
 import { Release } from '../../../shared/models/release.model';
+import { ReleaseCoverDirective } from '../../../shared/directives/release-cover.directive';
 import { MenuDrawerComponent } from '../../../layout/menu-drawer/menu-drawer.component';
 import { SearchSheetComponent } from '../search-sheet/search-sheet.component';
 import { PlayHistorySheetComponent } from '../play-history-sheet/play-history-sheet.component';
@@ -26,6 +27,7 @@ import { NavigationControlsComponent } from '../../../layout/navigation-controls
   standalone: true,
   imports: [
     CommonModule,
+    ReleaseCoverDirective,
     MenuDrawerComponent,
     SearchSheetComponent,
     PlayHistorySheetComponent,

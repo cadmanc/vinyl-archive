@@ -418,8 +418,10 @@
                         <div class="artwork-frame">
                           @if (release.basicInfo.coverImage || release.basicInfo.thumb) {
                             <img
-                              [src]="release.basicInfo.coverImage || release.basicInfo.thumb"
+                              [appReleaseCover]="release"
                               [alt]="release.basicInfo.title + ' album artwork'"
+                              loading="lazy"
+                              decoding="async"
                             />
                           } @else {
                             <div class="artwork-placeholder" aria-hidden="true">No art</div>
