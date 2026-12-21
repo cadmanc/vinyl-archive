@@ -27,12 +27,16 @@ export type DiscogsCollectionResponse = {
 
 export function formatRelease(item: DiscogsCollectionItem): CatalogRelease {
   const info = item.basic_information;
+  const artistCredits = info.artists.flatMap(({ id, name }) =>
+    id !== undefined && Number.isSafeInteger(id) && id > 0 ? [{ id, name }] : [],
+  );
   return {
     id: info.id,
     instanceId: item.instance_id,
     basicInfo: {
       title: info.title,
       artists: info.artists.map((artist) => artist.name),
+      ...(artistCredits.length ? { artistCredits } : {}),
       year: info.year || undefined,
       masterId: info.master_id || undefined,
       formats: info.formats.map(

@@ -28,6 +28,7 @@ import { AchievementsSheetComponent } from '../achievements/achievements-sheet/a
 import { ChangelogSheetComponent } from '../changelog/changelog-sheet/changelog-sheet.component';
 import { NavigationControlsComponent } from '../../layout/navigation-controls/navigation-controls.component';
 import {
+  artistHeadingParts,
   artistSection,
   COLLECTION_LETTERS,
   CollectionGroup,
@@ -139,8 +140,10 @@ export class CollectionComponent implements OnInit, OnDestroy {
     const base = includePlanned
       ? this.withPlannedArtists(groupCollection(this.filteredReleases()))
       : groupCollection(this.filteredReleases());
-    if (!wantedOnly) return base;
-    return base.filter((group) => this.wantedMissingAlbums(group).length > 0);
+    const visible = wantedOnly
+      ? base.filter((group) => this.wantedMissingAlbums(group).length > 0)
+      : base;
+    return visible.map((group) => ({ ...group, headingParts: artistHeadingParts(group) }));
   });
   /** Totals across the whole collection, shown once the missing albums summary has loaded. */
   overview = computed(() => {

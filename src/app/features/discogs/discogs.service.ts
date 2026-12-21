@@ -111,6 +111,9 @@ export class DiscogsService {
    */
   private convertToRelease(discogsRelease: DiscogsRelease): Release {
     const basicInfo = discogsRelease.basic_information;
+    const artistCredits = basicInfo.artists.flatMap(({ id, name }) =>
+      Number.isSafeInteger(id) && id > 0 ? [{ id, name }] : [],
+    );
 
     return {
       id: basicInfo.id,
@@ -118,6 +121,7 @@ export class DiscogsService {
       basicInfo: {
         title: basicInfo.title,
         artists: basicInfo.artists.map((a) => a.name),
+        ...(artistCredits.length ? { artistCredits } : {}),
         year: basicInfo.year || undefined,
         masterId: basicInfo.master_id || undefined,
         formats: basicInfo.formats.map((f) => {

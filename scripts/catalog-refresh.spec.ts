@@ -99,6 +99,36 @@ describe('buildCatalog', () => {
     expect(second).toEqual(first);
   });
 
+  it('backfills exact artist IDs from collection credits without looking up release details again', async () => {
+    const listing = item(1);
+    const previous: CatalogFile = {
+      schemaVersion: 1,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      releases: [
+        {
+          id: listing.basic_information.id,
+          instanceId: listing.instance_id,
+          basicInfo: {
+            title: listing.basic_information.title,
+            artists: ['Artist'],
+            formats: ['Vinyl'],
+            detailsFetched: true,
+            originalYear: 1971,
+          },
+        },
+      ],
+    };
+    const get = jest.fn();
+    const musicBrainz = jest.fn();
+
+    const catalog = await buildCatalog([listing], previous, get, musicBrainz, always);
+
+    expect(catalog.releases[0].basicInfo.artistCredits).toEqual([{ name: 'Artist', id: 1 }]);
+    expect(catalog.releases[0].basicInfo.originalYear).toBe(1971);
+    expect(get).not.toHaveBeenCalled();
+    expect(musicBrainz).not.toHaveBeenCalled();
+  });
+
   it('falls back to MusicBrainz and remembers when no source has a year', async () => {
     const get = jest.fn(async () => ({ tracklist: [] }));
     const musicBrainz = jest.fn(async () => ({

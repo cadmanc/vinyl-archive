@@ -13,6 +13,45 @@ export interface CollectionGroup {
   plannedArtistId?: number;
 }
 
+export interface ArtistHeadingPart {
+  name: string;
+  url?: string;
+}
+
+/** Match the heading's actual credit, not a band folded under a solo artist or a record label. */
+export function artistHeadingParts(group: CollectionGroup): ArtistHeadingPart[] {
+  const urlFor = (id: number) => `https://www.discogs.com/artist/${id}`;
+  if (group.plannedArtistId) {
+    return [{ name: group.heading, url: urlFor(group.plannedArtistId) }];
+  }
+
+  const matching = group.releases.filter(
+    (release) =>
+      displayArtist(release) === group.heading && !isNoArtist(release.basicInfo.artists[0]),
+  );
+  const names = matching[0]?.basicInfo.artists;
+  if (!names?.length) return [{ name: group.heading }];
+
+  return names.map((rawName, index) => {
+    const name = stripDiscogsNumber(rawName);
+    const creditedNames = new Set(matching.map((release) => release.basicInfo.artists[index]));
+    const ids = new Set(
+      matching.flatMap(
+        ({ basicInfo }) =>
+          basicInfo.artistCredits
+            ?.filter(
+              (credit) =>
+                credit.name === rawName && Number.isSafeInteger(credit.id) && credit.id > 0,
+            )
+            .map((credit) => credit.id) ?? [],
+      ),
+    );
+    // Disambiguation suffixes are hidden in headings; avoid guessing between two artists.
+    const [id] = ids;
+    return creditedNames.size === 1 && ids.size === 1 ? { name, url: urlFor(id) } : { name };
+  });
+}
+
 export function displayArtist(release: Release): string {
   return release.basicInfo.artists.map(stripDiscogsNumber).join(', ');
 }
@@ -81,8 +120,9 @@ function groupHeading(release: Release, soloArtists: Set<string>): string {
   return displayArtist(release);
 }
 
-function isNoArtist(artist: string): boolean {
+function isNoArtist(artist: string | undefined): boolean {
   return (
+    artist !== undefined &&
     stripDiscogsNumber(artist).localeCompare('No Artist', undefined, { sensitivity: 'base' }) === 0
   );
 }

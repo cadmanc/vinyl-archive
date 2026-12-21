@@ -3,6 +3,7 @@ import { CollectionComponent, formatPacificDateTime } from './collection.compone
 import { HiddenAlbumsService } from './hidden-albums.service';
 import { artistCreditKey } from './missing-albums.service';
 import {
+  artistHeadingParts,
   artistSection,
   groupCollection,
   normalizeArtistSortKey,
@@ -126,6 +127,7 @@ describe('sortCollection', () => {
       ...release(1, 'No Artist', 'Shepard Fairey Obey Giant Control', 2012),
       basicInfo: {
         artists: ['No Artist'],
+        artistCredits: [{ name: 'No Artist', id: 355 }],
         title: 'Shepard Fairey Obey Giant Control',
         year: 2012,
         formats: [],
@@ -133,7 +135,55 @@ describe('sortCollection', () => {
         catalogNumber: 'SCV-AS003',
       },
     };
-    expect(groupCollection([control]).map((group) => group.heading)).toEqual(['Serato Pressings']);
+    const [group] = groupCollection([control]);
+    expect(group.heading).toBe('Serato Pressings');
+    expect(artistHeadingParts(group)).toEqual([{ name: 'Serato Pressings' }]);
+  });
+
+  it('links an owned artist from the exact Discogs credit', () => {
+    const older = release(1, 'Bad Brains', 'Bad Brains', 1982);
+    const newer = release(2, 'Bad Brains', 'I Against I', 1986);
+    newer.basicInfo.artistCredits = [{ name: 'Bad Brains', id: 251561 }];
+
+    expect(artistHeadingParts(groupCollection([older, newer])[0])).toEqual([
+      { name: 'Bad Brains', url: 'https://www.discogs.com/artist/251561' },
+    ]);
+  });
+
+  it('links each artist separately for a joint heading and preserves the solo link when folded', () => {
+    const solo = release(1, 'Janis Joplin', 'Pearl', 1971);
+    const joint = release(2, 'Janis Joplin', 'Live At Winterland', 1998);
+    const credits = [
+      { name: 'Janis Joplin', id: 268775 },
+      { name: 'Big Brother & The Holding Company', id: 137360 },
+    ];
+    solo.basicInfo.artistCredits = credits.slice(0, 1);
+    joint.basicInfo.artists = credits.map(({ name }) => name);
+    joint.basicInfo.artistCredits = credits;
+
+    expect(artistHeadingParts(groupCollection([joint])[0])).toEqual([
+      { name: 'Janis Joplin', url: 'https://www.discogs.com/artist/268775' },
+      { name: 'Big Brother & The Holding Company', url: 'https://www.discogs.com/artist/137360' },
+    ]);
+    expect(artistHeadingParts(groupCollection([joint, solo])[0])).toEqual([
+      { name: 'Janis Joplin', url: 'https://www.discogs.com/artist/268775' },
+    ]);
+  });
+
+  it('links a planned artist even with no owned records', () => {
+    expect(
+      artistHeadingParts({ key: 'artist', heading: 'Artist', releases: [], plannedArtistId: 42 }),
+    ).toEqual([{ name: 'Artist', url: 'https://www.discogs.com/artist/42' }]);
+  });
+
+  it('leaves legacy or ambiguous credits as text without guessing artist IDs', () => {
+    const first = release(1, 'Artist', 'First', 1980);
+    const second = release(2, 'Artist (2)', 'Second', 1982);
+    expect(artistHeadingParts(groupCollection([first])[0])).toEqual([{ name: 'Artist' }]);
+
+    first.basicInfo.artistCredits = [{ name: 'Artist', id: 10 }];
+    second.basicInfo.artistCredits = [{ name: 'Artist (2)', id: 20 }];
+    expect(artistHeadingParts(groupCollection([first, second])[0])).toEqual([{ name: 'Artist' }]);
   });
 });
 

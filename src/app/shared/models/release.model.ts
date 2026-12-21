@@ -26,6 +26,8 @@ export interface Release {
   basicInfo: {
     title: string;
     artists: string[];
+    /** Exact Discogs credits, when available. Older saved catalogs only have names. */
+    artistCredits?: { id: number; name: string }[];
     year?: number;
     masterId?: number; // Discogs master release ID
     originalYear?: number; // Original release year from master
